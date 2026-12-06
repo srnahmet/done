@@ -24,6 +24,7 @@ npm run preview
 ## Bu sürüm
 
 - Anime esintili menü, duyarlı telefon arayüzü, ortak ekran ve oyuncunun özel eli.
+- Aynı sekmeyi yenileyince mevcut misafir kimliğiyle masaya otomatik dönüş. Bunun için yalnızca masa kodu SessionStorage'da tutulur; fotoğraflar geri yüklenmez. Başka bir masanın QR daveti açılırsa davet önceliklidir. Açıkça ayrılınca dönüş kaydı silinir.
 - **Klasik / Masa görünümü** seçimi: lobide ve oyunda açılabilen oval masa, çevresinde oyuncu fotoğrafları veya isimleri, sıra vurgusu ve kart hareketi. Her cihaz kendi görünümünü seçer; geçiş oyunu veya karakter seçimini sıfırlamaz. Oyuncu kendi ekranında masanın altına yerleşir. Kalabalık telefon masası, isimleri küçültmek yerine dikeyde uzar.
 - 1–10 botla yerel prova; yönetici modunda en az iki bot.
 - Renk/sayı/sembol eşleştirme, tek kart çekme, çekilen kartı oynama/pas, Reverse, Skip, +2, Wild, +4 ve itiraz.
@@ -94,6 +95,8 @@ Vite `base: './'` ve `?oda=ABC123` bağlantıları sayesinde repo alt yolunda ve
 - Android Chrome ve iPhone Safari'de dar ekran/dokunma; ortak ekranda 11 oyuncu.
 
 ## Mevcut sınırlamalar
+
+6 Aralık 2026 doğrulaması: 40 otomatik test ve üretim derlemesi başarılı. Canlı Supabase'de dört bağımsız misafir kimliğiyle üyelik ve veri erişimi, eşzamanlı karakter seçimi, özel fotoğraf kanalı, terlik süresi/sayacı, 124 hamlelik tam el, puanlama ve rövanş kontrol edildi. GitHub Pages üzerindeki ortak ekrana iki ayrı misafir bağlanarak karakter fotoğrafı aktarımı, hazırlık ve oyun başlatma da doğrulandı. Deneme fotoğrafı veritabanı oyun kaydında veya `realtime.messages` içinde bulunmadı.
 
 Android Chrome ve iPhone Safari'nin fiziksel cihaz kabul kontrolleri ayrıca yapılmalıdır. Yönetici devri, aktif oyundan oyuncu çıkarma, bağlantısı kopan oyuncuya otomatik hamle ve sesli sohbet bu sürümde yoktur. Oyun sırasında bir oyuncu dönmezse oyun onun sırasında bekler; yönetici masayı kapatabilir. Animasyonlar istemciye olay ulaştığında başlar; cihazlar arasında kare düzeyinde senkronizasyon vaat edilmez.
 

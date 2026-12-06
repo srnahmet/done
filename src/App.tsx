@@ -12,6 +12,7 @@ import { preparePhoto } from './lib/photos';
 import { playSound } from './lib/sound';
 import { usePhotos } from './hooks/usePhotos';
 import { createRefreshQueue } from './lib/refreshQueue';
+import { activeRoom, rememberRoom } from './lib/activeRoom';
 
 const colorNames: Record<Color, string> = { red:'Kırmızı', blue:'Mavi', yellow:'Sarı', green:'Yeşil' };
 type Dialog = 'setup' | 'rules' | 'photos' | 'leave' | null;
@@ -71,8 +72,24 @@ export default function App() {
   const applyReply = useCallback((reply:Reply) => {
     if (reply.revision < applied.current) return;
     applied.current = reply.revision; revision.current = reply.revision;
+    rememberRoom(reply.state.phase === 'closed' ? null : reply.state.code);
     setUserId(reply.userId); setView(reply.state);
   }, []);
+  useEffect(() => {
+    const stored = activeRoom();
+    const invitation = new URLSearchParams(location.search).get('oda')?.toUpperCase();
+    if (!stored || (invitation && invitation !== stored)) return;
+    let disposed = false;
+    setBusy(true);
+    void online({ op: 'state', code: stored }).then(reply => {
+      if (disposed) return;
+      lastEvent.current = reply.state.eventSeq;
+      applyReply(reply);
+    }).catch(() => {
+      if (!disposed) { rememberRoom(null); notify('Önceki masaya dönülemedi. Masa koduyla yeniden katılabilirsin.'); }
+    }).finally(() => { if (!disposed) setBusy(false); });
+    return () => { disposed = true; };
+  }, [applyReply, notify]);
   const dispatch = useCallback(async (action:Action) => {
     if (localMode.current) {
       if (!localRef.current) return;
@@ -167,7 +184,7 @@ export default function App() {
     setBusy(true);try{const reply=await online({op:'join',code,name:name.trim()});applied.current=-1;applyReply(reply);lastEvent.current=reply.state.eventSeq;setLocal(false);}
     catch(e){notify((e as Error).message);}finally{setBusy(false);}
   };
-  const leave = () => { clearPhotos();setView(null);localRef.current=null;setLocal(false);setDialog(null);setScene(null);applied.current=-1;history.replaceState(null,'',location.pathname); };
+  const leave = () => { rememberRoom(null);clearPhotos();setView(null);localRef.current=null;setLocal(false);setDialog(null);setScene(null);applied.current=-1;history.replaceState(null,'',location.pathname); };
   const upload = async (files:FileList|null) => {
     if(!files?.length)return;setPhotoBusy(true);
     try {if(photos.length+files.length>22)throw new Error('En fazla 22 fotoğraf ekleyebilirsin.');const next=[];for(const file of Array.from(files))next.push(await preparePhoto(file));await replacePhotos([...photos,...next]);}
