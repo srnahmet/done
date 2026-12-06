@@ -1,0 +1,3 @@
+[functions.done-game]
+verify_jwt = false
+# JWT is verified through auth.getUser inside the function, including anonymous users.
