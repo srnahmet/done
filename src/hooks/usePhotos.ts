@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '../lib/client';
 import { safePhoto, type Photo } from '../lib/photos';
+import { sendEphemeral } from '../lib/ephemeralBroadcast';
 import type { Action, View } from '../../supabase/functions/_shared/game';
 type Packet = { type: 'photo' | 'alive' | 'clear'; epoch: string; photo?: Photo };
 export function usePhotos(view: View | null, userId: string, local: boolean, dispatch: (action: Action) => Promise<void>) {
@@ -12,7 +13,7 @@ export function usePhotos(view: View | null, userId: string, local: boolean, dis
   const lastAlive = useRef(0); const receivedEpoch = useRef('');
   const received = useRef(new Set<string>());
   const isHost = !!view && view.hostId === userId;
-  const send = useCallback(async (packet: Packet) => { await channel.current?.send({ type: 'broadcast', event: 'media', payload: packet }); }, []);
+  const send = useCallback(async (packet: Packet) => { await sendEphemeral(channel.current, !!supabase?.realtime.isConnected(), packet); }, []);
   const clear = useCallback(() => { owned.current = []; received.current.clear(); setPhotos([]); lastAlive.current = 0; }, []);
   const replace = useCallback(async (next: Photo[]) => {
     const epoch = crypto.randomUUID();

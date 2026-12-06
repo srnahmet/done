@@ -10,6 +10,8 @@ create table if not exists done_private.rooms (
 );
 alter table done_private.rooms enable row level security;
 revoke all on all tables in schema done_private from public, anon, authenticated;
+create index if not exists rooms_host_touched_idx on done_private.rooms(host_id, touched_at);
+create index if not exists rooms_touched_idx on done_private.rooms(touched_at);
 
 -- Service-only storage gateway. Edge Function authenticates membership and runs shared rules.
 create or replace function public.done_read(p_code text) returns jsonb

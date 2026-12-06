@@ -1,6 +1,6 @@
 # DONE! — Retro Arena
 
-**Sürüm:** 1.0.0 · [GitHub deposu](https://github.com/srnahmet/done) · Hedef yayın adresi: [srnahmet.github.io/done](https://srnahmet.github.io/done/)
+**Sürüm:** 1.0.0 · [Oyunu aç](https://srnahmet.github.io/done/) · [GitHub deposu](https://github.com/srnahmet/done)
 
 Agile ekipleri için anime esintili, Türkçe kart oyunu. Frontend tamamen statiktir ve GitHub Pages'e uygundur. Oyun motoru klasik 108 kartlık UNO davranışını esas alır; 11 oyuncu, iki deste ve 5 kart başlangıç özel masa seçenekleridir.
 
@@ -33,14 +33,14 @@ npm run preview
 - +4 VS, Reverse, Skip, itiraz ve zafer sahneleri. Ses isteğe bağlıdır. Azaltılmış hareket tercihi desteklenir.
 - Oyun başladıktan 30 saniye sonra ilk terlik hazır olur; her oyuncu 30 saniyede bir başka oyuncuya terlik atabilir. Sıra kendisinde olmak zorunda değildir. Aynı hedefe aralarında en fazla 3 saniye olan atışlar `×2`, `×3` biçiminde birleşir. Hedefin ekranı kısa süre sallanır; azaltılmış harekette uçuş/sallanma kaldırılır, isabet bildirimi kalır. Ortak ekrandaki yönetici terlik atmaz.
 - En çok **terlik yiyen** oyuncu el sonunda **Terlik Şampiyonu** olur; eşitlikte unvan paylaşılır, hiç atış yoksa şampiyon seçilmez. Atılan ve alınan terlikler ayrı sayılır. UNO skoru, sırası, çekilen kartı ve +4/UNO itiraz pencereleri değişmez. Tek el rövanşında terlik toplamları sıfırlanır; 500 puan maçında maç sonuna kadar korunur.
-- Supabase Edge Function, özel şema, atomik sürüm kontrolü ve Realtime erişim politikaları kaynakta hazırdır; kurulmadan çevrimiçi masa açılamaz.
+- Supabase Edge Function, özel şema, atomik sürüm kontrolü ve özel Realtime kanallarıyla çevrimiçi masa. Masa yöneticisi ve oyuncular ayrı cihazlardan bağlanabilir.
 
 ## Supabase kurulumu
 
-Vampir Köylü projesini değiştirmeyin. DONE! için ayrı bir Supabase projesi önerilir.
+DONE! ayrı Supabase projesini kullanır: `udtipvjukdcdhaluvjwz` (**DONE! Retro Arena**). Vampir Köylü projesi değiştirilmedi. Misafir girişi etkin, Realtime herkese açık kanallar kapalı ve `done-game` yayımlanmış durumdadır. Aşağıdaki adımlar başka bir projeye kurulum içindir.
 
 1. Authentication ayarlarında **Anonymous Sign-ins** etkinleştirin. Üretimde Auth hız sınırlarını yapılandırın.
-2. `supabase/migrations/001_done.sql` dosyasını SQL Editor üzerinden uygulayın. `done_private` şemasını Data API'ye açmayın.
+2. `supabase/migrations/` altındaki SQL dosyalarını ad sırasıyla uygulayın. İkinci migration erişim yardımcısını özel şemaya taşır ve saatlik oda temizliğini kurar. `done_private` şemasını Data API'ye açmayın.
 3. Realtime ayarlarında **Allow public access** kapatın. Fotoğraf kanalı INSERT politikası yalnızca yöneticiye izin verir. Oyuncular fotoğrafları yalnızca yetkili masa kanalı üzerinden alır.
 4. Supabase CLI ile aşağıdaki Edge Function'ı yayımlayın:
 
@@ -61,7 +61,7 @@ Terlikler de sunucuda doğrulanır: 30 saniyelik süre istemci saatiyle veya say
 
 ## Fotoğraf oturumunun sınırları
 
-Fotoğraf dosyaları veya base64 içerikleri oyun veritabanına, Storage'a, LocalStorage'a, SessionStorage'a, IndexedDB'ye ya da uygulama günlüklerine yazılmaz. Tarayıcı belleğinde küçültülür; doğrudan **istemci Broadcast** üzerinden özel kanala gönderilir. Fotoğrafları `realtime.send()` veya veritabanı Broadcast fonksiyonuyla göndermeyin; bunlar mesajları veritabanına yazabilir.
+Fotoğraf dosyaları veya base64 içerikleri oyun veritabanına, Storage'a, LocalStorage'a, SessionStorage'a, IndexedDB'ye ya da uygulama günlüklerine yazılmaz. Tarayıcı belleğinde küçültülür; doğrudan **istemci Broadcast** üzerinden özel kanala gönderilir. Canlı WebSocket ve katılınmış kanal yoksa fotoğraf gönderimi yapılmaz; SDK'nin HTTP yedeğine düşmesi önlenir. Bağlantı geri gelince alıcılar fotoğrafları kaynak sekmeden yeniden ister. Fotoğrafları veritabanı Broadcast fonksiyonuyla göndermeyin.
 
 Veritabanında yalnızca rastgele karakter ID'leri, oyuncunun seçimi ve fotoğraf oturumunun sona erme zamanı bulunur. Görüntüler DOM'da data URL olarak kullanılır; uygulama medya önbelleği veya service worker kurmaz. Başka bir cihaz bu sayfaya yeni katıldığında açık yönetici sekmesinden fotoğrafları yeniden ister.
 
@@ -95,6 +95,6 @@ Vite `base: './'` ve `?oda=ABC123` bağlantıları sayesinde repo alt yolunda ve
 
 ## Mevcut sınırlamalar
 
-Çevrimiçi kurulum ve gerçek cihazlar bu depodaki yerel testlerle doğrulanmış sayılmaz. Yönetici devri, aktif oyundan oyuncu çıkarma, bağlantısı kopan oyuncuya otomatik hamle ve sesli sohbet bu sürümde yoktur. Oyun sırasında bir oyuncu dönmezse oyun onun sırasında bekler; yönetici masayı kapatabilir. Animasyonlar istemciye olay ulaştığında başlar; cihazlar arasında kare düzeyinde senkronizasyon vaat edilmez.
+Android Chrome ve iPhone Safari'nin fiziksel cihaz kabul kontrolleri ayrıca yapılmalıdır. Yönetici devri, aktif oyundan oyuncu çıkarma, bağlantısı kopan oyuncuya otomatik hamle ve sesli sohbet bu sürümde yoktur. Oyun sırasında bir oyuncu dönmezse oyun onun sırasında bekler; yönetici masayı kapatabilir. Animasyonlar istemciye olay ulaştığında başlar; cihazlar arasında kare düzeyinde senkronizasyon vaat edilmez.
 
-Oda verileri için `done_cleanup()` 24 saat etkinlik olmayan masaları siler; otomatik çalıştırılması için Supabase zamanlayıcısında ayrıca iş kurulmalıdır. Bu fonksiyon Auth hesaplarını veya sağlayıcı günlüklerini silmez. Fotoğraf temizliği bu işe bağlı değildir.
+Oda verileri için `done_cleanup()` 24 saat etkinlik olmayan masaları siler. `done-room-retention` zamanlayıcısı saatte bir, 17. dakikada çalışır. Bu fonksiyon Auth hesaplarını veya sağlayıcı günlüklerini silmez. Fotoğraf temizliği bu işe bağlı değildir. Yerel erişim notları `.private/` altında tutulur ve Git'e dahil edilmez.

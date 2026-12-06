@@ -29,6 +29,9 @@ test('PostgreSQL gateway, channel policies and atomic revisions',async t=>{
     `);
     await db.query('insert into auth.users(id) values ($1),($2),($3)',[host,player,outsider]);
     await db.exec(await readFile(new URL('../supabase/migrations/001_done.sql',import.meta.url),'utf8'));
+    const hardening=await readFile(new URL('../supabase/migrations/20261206084415_done_hardening_retention.sql',import.meta.url),'utf8');
+    // PGlite has no pg_cron; hosted retention is checked separately.
+    await db.exec(hardening.split('-- Retire abandoned')[0]);
     let state=createState('ABC123',host,null,{decks:1,startingCards:7,targetScore:0});
     state=reduce(state,player,{type:'join',name:'Oyuncu'});
     await db.query('select public.done_create($1,$2,$3::jsonb)',['ABC123',host,JSON.stringify(state)]);
@@ -47,13 +50,13 @@ test('PostgreSQL gateway, channel policies and atomic revisions',async t=>{
         ['done:ABC123:requests',true,true],['done:ABC123:events',true,false],
         ['done:OTHER1:photos',false,false],['done:ABC123:photos:extra',false,false],
       ] as const){
-        const result=await db.query<{allowed:boolean}>('select public.done_channel_access($1,$2) as allowed',[topic,write]);
+        const result=await db.query<{allowed:boolean}>('select done_private.channel_access($1,$2) as allowed',[topic,write]);
         assert.equal(result.rows[0].allowed,allowed,`${topic} write=${write}`);
       }
       await db.query("select set_config('request.jwt.claim.sub',$1,false)",[host]);
-      assert.equal((await db.query<{ok:boolean}>("select public.done_channel_access('done:ABC123:photos',true) as ok")).rows[0].ok,true);
+      assert.equal((await db.query<{ok:boolean}>("select done_private.channel_access('done:ABC123:photos',true) as ok")).rows[0].ok,true);
       await db.query("select set_config('request.jwt.claim.sub',$1,false)",[outsider]);
-      assert.equal((await db.query<{ok:boolean}>("select public.done_channel_access('done:ABC123:photos',false) as ok")).rows[0].ok,false);
+      assert.equal((await db.query<{ok:boolean}>("select done_private.channel_access('done:ABC123:photos',false) as ok")).rows[0].ok,false);
       await db.exec('reset role');
     });
     await t.test('real RLS policy blocks photo publish by a player',async()=>{
@@ -84,7 +87,7 @@ test('PostgreSQL gateway, channel policies and atomic revisions',async t=>{
       state=reduce(state,host,{type:'close'});
       await db.query('select public.done_commit($1,2,$2::jsonb)',['ABC123',JSON.stringify(state)]);
       await db.query("select set_config('request.jwt.claim.sub',$1,false)",[host]);
-      assert.equal((await db.query<{ok:boolean}>("select public.done_channel_access('done:ABC123:photos',false) as ok")).rows[0].ok,false);
+      assert.equal((await db.query<{ok:boolean}>("select done_private.channel_access('done:ABC123:photos',false) as ok")).rows[0].ok,false);
     });
     await t.test('10 concurrent slipper commits merge exactly once without invalidating a pending UNO move',async()=>{
       let game=createState('SHOE11',host,'Host',{decks:1,startingCards:7,targetScore:0});
